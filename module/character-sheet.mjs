@@ -39,6 +39,16 @@ function prepareList(title, kind, collection, entries, fields) {
 }
 
 /**
+ * Order two traits alphabetically by name. A trait with a blank name comes last, which puts a newly added trait beside the buttons that add one.
+ * @param {{source: {name: string}}} a
+ * @param {{source: {name: string}}} b
+ * @returns {number}
+ */
+function compareTraits(a, b) {
+  return (!a.source.name - !b.source.name) || a.source.name.localeCompare(b.source.name, game.i18n.lang);
+}
+
+/**
  * The sheet for the `character` Actor type.
  */
 export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
@@ -125,7 +135,7 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       trait.lists = [prepareList("FISTS.Techniques.Title", "technique", `${trait.path}.techniques`, source.techniques, fields.techniques.element.fields)];
       if ( trait.isStyle ) trait.lists.push(prepareList("FISTS.Maneuvers.Title", "maneuver", `${trait.path}.maneuvers`, source.maneuvers, fields.maneuvers.element.fields));
       return trait;
-    });
+    }).sort(compareTraits);
     context.techniques = prepareList("FISTS.Techniques.Title", "technique", "system.techniques", system.techniques, systemFields.techniques.element.fields);
     context.notesHTML = await foundry.applications.ux.TextEditor.implementation.enrichHTML(system.notes, { secrets: this.actor.isOwner, relativeTo: this.actor });
     return context;
@@ -140,6 +150,15 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       if ( !modeParts.includes(element.dataset.applicationPart) ) element.remove();
     }
     super._replaceHTML(result, content, options);
+  }
+
+  /* -------------------------------------------- */
+
+  /** @inheritDoc */
+  _syncPartState(partId, newElement, priorElement, state) {
+    super._syncPartState(partId, newElement, priorElement, state);
+    // Renaming a trait moves it to its alphabetical place, while the part keeps the scroll position it had. Scroll the focused field back into view.
+    newElement.querySelector(":focus")?.scrollIntoView({ block: "nearest" });
   }
 
   /* -------------------------------------------- */
