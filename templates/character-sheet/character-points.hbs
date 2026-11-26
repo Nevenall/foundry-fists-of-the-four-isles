@@ -1,0 +1,18 @@
+<dl class="character-points">
+  <div class="total">
+    <dt>{{localize "FISTS.CharacterPoints.Title"}}</dt>
+    <dd>{{characterPoints.total}}</dd>
+  </div>
+  <div>
+    <dt>{{localize "FISTS.Traits.Title"}}</dt>
+    <dd>{{characterPoints.traits}}</dd>
+  </div>
+  <div>
+    <dt>{{localize "FISTS.Techniques.Title"}}</dt>
+    <dd>{{characterPoints.techniques}}</dd>
+  </div>
+  <div>
+    <dt>{{localize "FISTS.CharacterPoints.Troubles"}}</dt>
+    <dd>{{#if characterPoints.troubles}}-{{/if}}{{characterPoints.troubles}}</dd>
+  </div>
+</dl>

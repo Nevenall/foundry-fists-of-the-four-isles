@@ -6,7 +6,7 @@
   overflow: hidden;
   scrollbar-gutter: stable;
   display: grid;
-  grid-template: "img name" auto "img fate-points" 1fr / 25% 1fr;
+  grid-template: "img name" auto "img fate-points" auto "img character-points" 1fr / 25% 1fr;
   align-items: start;
   gap: 0.5rem 1rem;
 }
@@ -30,8 +30,47 @@
   border: none;
 }
 
-.fists-of-the-four-isles.character-sheet .sheet-header > fieldset {
+.fists-of-the-four-isles.character-sheet .sheet-header > .form-group {
   grid-area: fate-points;
+  justify-self: start;
+}
+
+.fists-of-the-four-isles.character-sheet .sheet-header > .form-group > label {
+  flex: none;
+}
+
+.fists-of-the-four-isles.character-sheet .sheet-header > .form-group > .form-fields {
+  flex: 0 0 3.5rem;
+}
+
+.fists-of-the-four-isles.character-sheet .sheet-header > .form-group input {
+  text-align: center;
+}
+
+/* The total has a line to itself, above the figures it is the sum of. */
+.fists-of-the-four-isles.character-sheet .character-points {
+  grid-area: character-points;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+}
+
+.fists-of-the-four-isles.character-sheet .character-points > div {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.fists-of-the-four-isles.character-sheet .character-points > .total {
+  flex-basis: 100%;
+  font-weight: bold;
+}
+
+.fists-of-the-four-isles.character-sheet .character-points dt,
+.fists-of-the-four-isles.character-sheet .character-points dd {
+  margin: 0;
+  font-weight: inherit;
 }
 
 .fists-of-the-four-isles.character-sheet .sheet-body {
@@ -109,11 +148,10 @@
   white-space: nowrap;
 }
 
-/* In play mode the traits share one grid, so that each kind of tag and the roll button keep to a column of their own down the whole list. The columns are spaced by the margins of what they hold, so a column that no trait uses takes up no room. */
+/* In play mode the traits share one grid, so that the names, the ratings, the tags and the roll buttons keep to a column of their own down the whole list. */
 .fists-of-the-four-isles.character-sheet .trait-grid {
   display: grid;
-  grid-template-columns: [title] 1fr [style] auto [trouble] auto [desire] auto [magic] auto [roll] auto;
-  column-gap: 0;
+  grid-template-columns: [name] auto [rating] auto [tags] 1fr [roll] auto;
 }
 
 .fists-of-the-four-isles.character-sheet .trait-grid > .trait,
@@ -121,7 +159,6 @@
   grid-column: 1 / -1;
   display: grid;
   grid-template-columns: subgrid;
-  column-gap: 0;
 }
 
 .fists-of-the-four-isles.character-sheet .trait-grid > .trait > * {
@@ -132,34 +169,24 @@
   align-items: center;
 }
 
-.fists-of-the-four-isles.character-sheet .trait-title {
-  grid-column: title;
+.fists-of-the-four-isles.character-sheet .trait-name {
+  grid-column: name;
   min-width: 0;
 }
 
-.fists-of-the-four-isles.character-sheet .trait-heading > .tag,
-.fists-of-the-four-isles.character-sheet .trait-heading > button {
+.fists-of-the-four-isles.character-sheet .trait-rating {
+  grid-column: rating;
   margin-left: 0.5rem;
+  text-align: right;
 }
 
-.fists-of-the-four-isles.character-sheet .trait-heading > .tag {
-  justify-self: start;
-}
-
-.fists-of-the-four-isles.character-sheet .trait-heading > .tag-style {
-  grid-column: style;
-}
-
-.fists-of-the-four-isles.character-sheet .trait-heading > .tag-trouble {
-  grid-column: trouble;
-}
-
-.fists-of-the-four-isles.character-sheet .trait-heading > .tag-desire {
-  grid-column: desire;
-}
-
-.fists-of-the-four-isles.character-sheet .trait-heading > .tag-magic {
-  grid-column: magic;
+/* The tags of a trait sit together against the roll button. */
+.fists-of-the-four-isles.character-sheet .trait-tags {
+  grid-column: tags;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.25rem 0.5rem;
 }
 
 .fists-of-the-four-isles.character-sheet .trait-heading > button {
@@ -170,10 +197,6 @@
 .fists-of-the-four-isles.character-sheet .trait-rating {
   font-size: var(--font-size-18);
   font-weight: bold;
-}
-
-.fists-of-the-four-isles.character-sheet .trait-rating {
-  margin-left: 0.25rem;
 }
 
 .fists-of-the-four-isles.character-sheet .trait p {

@@ -1,4 +1,4 @@
-const { BooleanField, EmbeddedDataField, HTMLField, NumberField, SchemaField, StringField, TypedObjectField, TypedSchemaField } = foundry.data.fields;
+const { BooleanField, EmbeddedDataField, HTMLField, NumberField, StringField, TypedObjectField, TypedSchemaField } = foundry.data.fields;
 
 // A collection is a TypedObjectField: an object that maps a generated id to an entry.
 
@@ -11,6 +11,14 @@ function typeField(type) {
   return new StringField({ required: true, blank: false, initial: type, validate: value => value === type, validationError: `must be equal to "${type}"` });
 }
 
+/**
+ * The price of a technique or maneuver in character points.
+ * @returns {NumberField}
+ */
+function costField() {
+  return new NumberField({ required: true, nullable: false, integer: true, min: 0, initial: 1 });
+}
+
 /* -------------------------------------------- */
 /*  Embedded Models                             */
 /* -------------------------------------------- */
@@ -19,7 +27,8 @@ export class TechniqueModel extends foundry.abstract.DataModel {
   static defineSchema() {
     return {
       name: new StringField({ required: true }),
-      description: new StringField({ required: true })
+      description: new StringField({ required: true }),
+      cost: costField()
     };
   }
 }
@@ -28,7 +37,8 @@ export class ManeuverModel extends foundry.abstract.DataModel {
   static defineSchema() {
     return {
       name: new StringField({ required: true }),
-      description: new StringField({ required: true })
+      description: new StringField({ required: true }),
+      cost: costField()
     };
   }
 }
@@ -71,28 +81,66 @@ export class StyleModel extends TraitModel {
 /* -------------------------------------------- */
 
 /**
- * The traits a character starts with: the key of each trait's name in FISTS.StartingTraits, and its rating.
+ * The traits a character starts with: the key of each trait's name in FISTS.StartingTraits, and the rest of the trait's data.
  */
-const STARTING_TRAITS = { Physique: 1, Movement: 1, Fighting: 0, Shooting: 0 };
+const STARTING_TRAITS = {
+  Physique: { rating: 1 },
+  Movement: { rating: 1 },
+  Fighting: { rating: 0 },
+  Shooting: { rating: 0 },
+  Banter: { rating: 0 },
+  Will: { rating: 1 },
+  Drive: { rating: 1, desire: true },
+  Trouble: { rating: 3, trouble: "negative" }
+};
 
 /**
  * Build the trait collection of a character that is created without one.
  * @returns {Record<string, object>}
  */
 function startingTraits() {
-  return Object.fromEntries(Object.entries(STARTING_TRAITS).map(([key, rating]) => [foundry.utils.randomID(), new TraitModel({ name: game.i18n.localize(`FISTS.StartingTraits.${key}`), rating }).toObject()]));
+  return Object.fromEntries(Object.entries(STARTING_TRAITS).map(([key, data]) => [foundry.utils.randomID(), new TraitModel({ ...data, name: game.i18n.localize(`FISTS.StartingTraits.${key}`) }).toObject()]));
 }
 
 export class CharacterDataModel extends foundry.abstract.TypeDataModel {
   static defineSchema() {
     return {
       notes: new HTMLField(),
-      fatePoints: new SchemaField({
-        value: new NumberField({ required: true, nullable: false, integer: true, min: 0, initial: 0 }),
-        refresh: new NumberField({ required: true, nullable: false, min: 0, initial: 0 })
-      }),
+      fatePoints: new NumberField({ required: true, nullable: false, integer: true, min: 0, initial: 1 }),
       traits: new TypedObjectField(new TypedSchemaField({ trait: TraitModel, style: StyleModel }), { initial: startingTraits }),
       techniques: new TypedObjectField(new EmbeddedDataField(TechniqueModel))
     };
+  }
+
+  /** @inheritDoc */
+  static migrateData(source, options) {
+    // Stored data may hold `fatePoints` as an object, whose `value` is the number of fate points.
+    if ( foundry.utils.getType(source.fatePoints) === "Object" ) source.fatePoints = source.fatePoints.value;
+    return super.migrateData(source, options);
+  }
+
+  /**
+   * The character points the character has spent. No spending rule is enforced on them, because NPCs use the same data and are not built by the character creation rules.
+   * @typedef {object} CharacterPoints
+   * @property {number} traits  The ratings of the traits that are not troubles
+   * @property {number} techniques  The costs of the techniques and maneuvers of the traits, plus twice the costs of the independent techniques
+   * @property {number} troubles  The points that troubles grant: the ratings of the only negative troubles. A double-sided trouble counts for nothing.
+   * @property {number} total  traits + techniques − troubles
+   */
+
+  /** @inheritDoc */
+  prepareDerivedData() {
+    super.prepareDerivedData();
+    const points = { traits: 0, techniques: 0, troubles: 0 };
+    for ( const trait of Object.values(this.traits) ) {
+      if ( trait.trouble === "negative" ) points.troubles += trait.rating;
+      else if ( !trait.trouble ) points.traits += trait.rating;
+      for ( const entry of [...Object.values(trait.techniques), ...Object.values(trait.maneuvers ?? {})] ) points.techniques += entry.cost;
+    }
+    for ( const technique of Object.values(this.techniques) ) points.techniques += 2 * technique.cost;
+    points.total = points.traits + points.techniques - points.troubles;
+
+    /** @type {CharacterPoints} */
+    this.characterPoints = points;
   }
 }

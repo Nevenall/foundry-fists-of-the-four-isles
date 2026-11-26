@@ -7,9 +7,11 @@
       "Play": "Finish editing"
     },
     "FatePoints": {
-      "Title": "Fate Points",
-      "Value": "Current",
-      "Refresh": "Refresh"
+      "Title": "Fate Points"
+    },
+    "CharacterPoints": {
+      "Title": "Character Points",
+      "Troubles": "Troubles"
     },
     "Traits": {
       "Title": "Traits",
@@ -20,7 +22,7 @@
       "Name": "Trait",
       "Rating": "Rating",
       "Trouble": "Trouble",
-      "Desire": "Desire",
+      "Desire": "Drive",
       "Magic": "Magic",
       "Style": "Style",
       "Roll": "Roll {name}"
@@ -55,11 +57,16 @@
       "Physique": "Physique",
       "Movement": "Movement",
       "Fighting": "Fighting",
-      "Shooting": "Shooting"
+      "Shooting": "Shooting",
+      "Banter": "Banter",
+      "Will": "Will",
+      "Drive": "Drive",
+      "Trouble": "Trouble"
     },
     "Techniques": {
       "Title": "Techniques",
-      "Independent": "Independent Techniques"
+      "Independent": "Independent Techniques",
+      "IndependentHint": "An independent technique counts for twice its cost."
     },
     "Maneuvers": {
       "Title": "Maneuvers"
@@ -67,6 +74,7 @@
     "Entry": {
       "Name": "Name",
       "Description": "Description",
+      "Cost": "Cost",
       "Add": "Add",
       "Delete": "Delete"
     },

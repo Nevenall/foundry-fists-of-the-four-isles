@@ -1,6 +1,10 @@
 <section class="sheet-body scrollable">
   <fieldset>
     <legend>{{localize "FISTS.Traits.Title"}}</legend>
+    <div class="form-footer">
+      <button type="button" data-action="addEntry" data-collection="system.traits" data-kind="trait"><i class="fa-solid fa-plus" inert></i> {{localize "FISTS.Traits.AddTrait"}}</button>
+      <button type="button" data-action="addEntry" data-collection="system.traits" data-kind="style"><i class="fa-solid fa-plus" inert></i> {{localize "FISTS.Traits.AddStyle"}}</button>
+    </div>
     <ul class="entries">
       {{#each traits as |trait|}}
       <li class="trait">
@@ -22,14 +26,11 @@
       </li>
       {{/each}}
     </ul>
-    <div class="form-footer">
-      <button type="button" data-action="addEntry" data-collection="system.traits" data-kind="trait"><i class="fa-solid fa-plus" inert></i> {{localize "FISTS.Traits.AddTrait"}}</button>
-      <button type="button" data-action="addEntry" data-collection="system.traits" data-kind="style"><i class="fa-solid fa-plus" inert></i> {{localize "FISTS.Traits.AddStyle"}}</button>
-    </div>
   </fieldset>
 
   <fieldset>
     <legend>{{localize "FISTS.Techniques.Independent"}}</legend>
+    <p class="hint">{{localize "FISTS.Techniques.IndependentHint"}}</p>
     {{> "systems/fists-of-the-four-isles/templates/character-sheet/edit/entry-list.hbs" techniques}}
   </fieldset>
 

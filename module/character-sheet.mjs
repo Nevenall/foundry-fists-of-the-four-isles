@@ -39,13 +39,13 @@ function prepareList(title, kind, collection, entries, fields) {
 }
 
 /**
- * Order two traits alphabetically by name. A trait with a blank name comes last, which puts a newly added trait beside the buttons that add one.
+ * Order two traits alphabetically by name. A trait with a blank name comes first, which puts a newly added trait beside the buttons that add one.
  * @param {{source: {name: string}}} a
  * @param {{source: {name: string}}} b
  * @returns {number}
  */
 function compareTraits(a, b) {
-  return (!a.source.name - !b.source.name) || a.source.name.localeCompare(b.source.name, game.i18n.lang);
+  return (!b.source.name - !a.source.name) || a.source.name.localeCompare(b.source.name, game.i18n.lang);
 }
 
 /**
@@ -68,9 +68,9 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   /** @override */
   static PARTS = {
-    playHeader: { template: `${TEMPLATES}/play/header.hbs` },
+    playHeader: { template: `${TEMPLATES}/play/header.hbs`, templates: [`${TEMPLATES}/character-points.hbs`] },
     playBody: { template: `${TEMPLATES}/play/body.hbs`, templates: [`${TEMPLATES}/play/entry-list.hbs`], scrollable: [""] },
-    editHeader: { template: `${TEMPLATES}/edit/header.hbs` },
+    editHeader: { template: `${TEMPLATES}/edit/header.hbs`, templates: [`${TEMPLATES}/character-points.hbs`] },
     editBody: { template: `${TEMPLATES}/edit/body.hbs`, templates: [`${TEMPLATES}/edit/entry-list.hbs`], scrollable: [""] }
   };
 
@@ -87,6 +87,12 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
    * @type {"play"|"edit"}
    */
   #mode = "play";
+
+  /**
+   * The form name of the field to focus when the sheet next renders.
+   * @type {string|null}
+   */
+  #focusOnRender = null;
 
   /* -------------------------------------------- */
 
@@ -128,6 +134,7 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const traitTypes = systemFields.traits.element.types;
 
     context.systemFields = systemFields;
+    context.characterPoints = this.actor.system.characterPoints;
     context.traits = Object.entries(system.traits).map(([id, source]) => {
       const fields = traitTypes[source.type].fields;
       const trait = prepareEntry("system.traits", id, source, fields);
@@ -166,6 +173,10 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   /** @inheritDoc */
   async _onRender(context, options) {
     await super._onRender(context, options);
+    if ( this.#focusOnRender ) {
+      this.element.querySelector(`[name="${this.#focusOnRender}"]`)?.focus();
+      this.#focusOnRender = null;
+    }
     const toggle = this.element.querySelector('.window-header [data-action="changeMode"]');
     if ( !toggle ) return;
     const editing = this.#mode === "edit";
@@ -188,15 +199,17 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   /* -------------------------------------------- */
 
   /**
-   * Add an entry to the collection named by the clicked button.
+   * Add an entry to the collection named by the clicked button, and focus the new entry's name field.
    * @this {CharacterSheet}
    * @param {PointerEvent} event  The originating click event
    * @param {HTMLElement} target  The element which defines the [data-action]
    */
   static async #onAddEntry(event, target) {
     const { collection, kind } = target.dataset;
+    const id = foundry.utils.randomID();
     const entry = new ENTRY_MODELS[kind]().toObject();
-    await this.actor.update({ [collection]: { [foundry.utils.randomID()]: entry } });
+    this.#focusOnRender = `${collection}.${id}.name`;
+    await this.actor.update({ [collection]: { [id]: entry } });
   }
 
   /* -------------------------------------------- */
