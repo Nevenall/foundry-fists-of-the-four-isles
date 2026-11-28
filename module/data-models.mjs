@@ -85,7 +85,7 @@ export class StyleModel extends TraitModel {
  */
 const STARTING_TRAITS = {
   Physique: { rating: 1 },
-  Movement: { rating: 1 },
+  Speed: { rating: 1 },
   Fighting: { rating: 0 },
   Shooting: { rating: 0 },
   Banter: { rating: 0 },
@@ -124,21 +124,21 @@ export class CharacterDataModel extends foundry.abstract.TypeDataModel {
    * @typedef {object} CharacterPoints
    * @property {number} traits  The ratings of the traits that are not troubles
    * @property {number} techniques  The costs of the techniques and maneuvers of the traits, plus twice the costs of the independent techniques
-   * @property {number} troubles  The points that troubles grant: the ratings of the only negative troubles. A double-sided trouble counts for nothing.
-   * @property {number} total  traits + techniques − troubles
+   * @property {{negative: number, doubleSided: number}} troubles  The ratings of the troubles, totalled for each kind of trouble
+   * @property {number} total  traits + techniques − troubles.negative. An only negative trouble grants its rating in points; a double-sided trouble counts for nothing.
    */
 
   /** @inheritDoc */
   prepareDerivedData() {
     super.prepareDerivedData();
-    const points = { traits: 0, techniques: 0, troubles: 0 };
+    const points = { traits: 0, techniques: 0, troubles: { negative: 0, doubleSided: 0 } };
     for ( const trait of Object.values(this.traits) ) {
-      if ( trait.trouble === "negative" ) points.troubles += trait.rating;
-      else if ( !trait.trouble ) points.traits += trait.rating;
+      if ( trait.trouble ) points.troubles[trait.trouble] += trait.rating;
+      else points.traits += trait.rating;
       for ( const entry of [...Object.values(trait.techniques), ...Object.values(trait.maneuvers ?? {})] ) points.techniques += entry.cost;
     }
     for ( const technique of Object.values(this.techniques) ) points.techniques += 2 * technique.cost;
-    points.total = points.traits + points.techniques - points.troubles;
+    points.total = points.traits + points.techniques - points.troubles.negative;
 
     /** @type {CharacterPoints} */
     this.characterPoints = points;

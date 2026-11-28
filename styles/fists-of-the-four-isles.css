@@ -148,14 +148,14 @@
   white-space: nowrap;
 }
 
-/* In play mode the traits share one grid, so that the names, the ratings, the tags and the roll buttons keep to a column of their own down the whole list. */
+/* In play mode the traits of a list share one grid, so that the names, the ratings, the tags and the roll buttons keep to a column of their own down the whole list. */
 .fists-of-the-four-isles.character-sheet .trait-grid {
   display: grid;
   grid-template-columns: [name] auto [rating] auto [tags] 1fr [roll] auto;
 }
 
 .fists-of-the-four-isles.character-sheet .trait-grid > .trait,
-.fists-of-the-four-isles.character-sheet .trait-heading {
+.fists-of-the-four-isles.character-sheet .trait-grid .trait-heading {
   grid-column: 1 / -1;
   display: grid;
   grid-template-columns: subgrid;
@@ -170,11 +170,14 @@
 }
 
 .fists-of-the-four-isles.character-sheet .trait-name {
-  grid-column: name;
   min-width: 0;
 }
 
-.fists-of-the-four-isles.character-sheet .trait-rating {
+.fists-of-the-four-isles.character-sheet .trait-grid .trait-name {
+  grid-column: name;
+}
+
+.fists-of-the-four-isles.character-sheet .trait-grid .trait-rating {
   grid-column: rating;
   margin-left: 0.5rem;
   text-align: right;
@@ -182,15 +185,39 @@
 
 /* The tags of a trait sit together against the roll button. */
 .fists-of-the-four-isles.character-sheet .trait-tags {
-  grid-column: tags;
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 0.25rem 0.5rem;
 }
 
-.fists-of-the-four-isles.character-sheet .trait-heading > button {
+.fists-of-the-four-isles.character-sheet .trait-grid .trait-tags {
+  grid-column: tags;
+}
+
+.fists-of-the-four-isles.character-sheet .trait-grid .trait-heading > button {
   grid-column: roll;
+}
+
+/* The traits of a row sit side by side at equal widths, each with its roll button against its right edge. */
+.fists-of-the-four-isles.character-sheet .trait-row {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+/* Foundry gives every list item but the last a bottom margin, which would leave the last trait of the row taller than the others. */
+.fists-of-the-four-isles.character-sheet .trait-row > .trait {
+  flex: 1;
+  margin: 0;
+}
+
+.fists-of-the-four-isles.character-sheet .trait-row .trait-heading {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.fists-of-the-four-isles.character-sheet .trait-row .trait-tags {
+  flex: 1;
 }
 
 .fists-of-the-four-isles.character-sheet .trait-name,

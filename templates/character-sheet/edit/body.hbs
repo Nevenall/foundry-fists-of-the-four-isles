@@ -1,12 +1,14 @@
 <section class="sheet-body scrollable">
+  {{#each traitSections as |section|}}
   <fieldset>
-    <legend>{{localize "FISTS.Traits.Title"}}</legend>
+    <legend>{{localize section.title}}</legend>
     <div class="form-footer">
-      <button type="button" data-action="addEntry" data-collection="system.traits" data-kind="trait"><i class="fa-solid fa-plus" inert></i> {{localize "FISTS.Traits.AddTrait"}}</button>
-      <button type="button" data-action="addEntry" data-collection="system.traits" data-kind="style"><i class="fa-solid fa-plus" inert></i> {{localize "FISTS.Traits.AddStyle"}}</button>
+      {{#each section.add as |button|}}
+      <button type="button" data-action="addEntry" data-collection="system.traits" data-kind="{{button.kind}}"><i class="fa-solid fa-plus" inert></i> {{localize button.label}}</button>
+      {{/each}}
     </div>
     <ul class="entries">
-      {{#each traits as |trait|}}
+      {{#each section.traits as |trait|}}
       <li class="trait">
         <div class="entry-row">
           {{formInput trait.fields.name name=trait.names.name value=trait.source.name placeholder=(localize "FISTS.Trait.Name") aria=(object label=(localize "FISTS.Trait.Name"))}}
@@ -27,6 +29,7 @@
       {{/each}}
     </ul>
   </fieldset>
+  {{/each}}
 
   <fieldset>
     <legend>{{localize "FISTS.Techniques.Independent"}}</legend>

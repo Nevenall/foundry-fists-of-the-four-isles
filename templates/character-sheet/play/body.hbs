@@ -1,21 +1,22 @@
 <section class="sheet-body scrollable">
-  {{#if traits.length}}
+  {{#each traitSections as |section|}}
+  {{#if (or section.row.length section.traits.length)}}
   <fieldset>
-    <legend>{{localize "FISTS.Traits.Title"}}</legend>
-    <ul class="entries trait-grid">
-      {{#each traits as |trait|}}
+    <legend>{{localize section.title}}</legend>
+    {{#if section.row.length}}
+    <ul class="entries trait-row">
+      {{#each section.row as |trait|}}
       <li class="trait">
-        <div class="trait-heading">
-          <span class="trait-name">{{trait.source.name}}</span>
-          <span class="trait-rating">{{trait.source.rating}}</span>
-          <span class="trait-tags">
-            {{#if trait.isStyle}}<span class="tag">{{localize "FISTS.Trait.Style"}}</span>{{/if}}
-            {{#if trait.source.trouble}}<span class="tag">{{localize (concat "FISTS.Trouble.Tags." trait.source.trouble)}}</span>{{/if}}
-            {{#if trait.source.desire}}<span class="tag">{{localize "FISTS.Trait.Desire"}}</span>{{/if}}
-            {{#if trait.source.magic}}<span class="tag">{{localize "FISTS.Trait.Magic"}}</span>{{/if}}
-          </span>
-          <button type="button" class="inline-control icon fa-solid fa-dice" data-action="rollTrait" data-entry-id="{{trait.id}}" data-tooltip aria-label="{{localize "FISTS.Trait.Roll" name=trait.source.name}}"></button>
-        </div>
+        {{> "systems/fists-of-the-four-isles/templates/character-sheet/play/trait-heading.hbs" trait}}
+      </li>
+      {{/each}}
+    </ul>
+    {{/if}}
+    {{#if section.traits.length}}
+    <ul class="entries trait-grid">
+      {{#each section.traits as |trait|}}
+      <li class="trait">
+        {{> "systems/fists-of-the-four-isles/templates/character-sheet/play/trait-heading.hbs" trait}}
         {{#if trait.source.description}}<p>{{trait.source.description}}</p>{{/if}}
         {{#each trait.lists as |list|}}
         {{> "systems/fists-of-the-four-isles/templates/character-sheet/play/entry-list.hbs" list}}
@@ -23,8 +24,10 @@
       </li>
       {{/each}}
     </ul>
+    {{/if}}
   </fieldset>
   {{/if}}
+  {{/each}}
 
   {{#if techniques.entries.length}}
   <fieldset>

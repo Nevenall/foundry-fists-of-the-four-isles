@@ -13,10 +13,15 @@
       "Title": "Character Points",
       "Troubles": "Troubles"
     },
+    "DrivesAndTroubles": {
+      "Title": "Drives & Troubles"
+    },
     "Traits": {
       "Title": "Traits",
       "AddTrait": "Add Trait",
-      "AddStyle": "Add Style"
+      "AddStyle": "Add Style",
+      "AddDrive": "Add Drive",
+      "AddTrouble": "Add Trouble"
     },
     "Trait": {
       "Name": "Trait",
@@ -45,17 +50,21 @@
     "Trouble": {
       "None": "No trouble",
       "Choices": {
-        "negative": "Trouble: only negative",
-        "doubleSided": "Trouble: double-sided"
+        "negative": "† Trouble: only negative",
+        "doubleSided": "‡ Trouble: double-sided"
       },
-      "Tags": {
-        "negative": "Trouble",
-        "doubleSided": "Double-sided Trouble"
+      "Marks": {
+        "negative": "†",
+        "doubleSided": "‡"
+      },
+      "Kinds": {
+        "negative": "Only negative trouble",
+        "doubleSided": "Double-sided trouble"
       }
     },
     "StartingTraits": {
       "Physique": "Physique",
-      "Movement": "Movement",
+      "Speed": "Speed",
       "Fighting": "Fighting",
       "Shooting": "Shooting",
       "Banter": "Banter",

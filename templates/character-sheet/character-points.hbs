@@ -11,8 +11,12 @@
     <dt>{{localize "FISTS.Techniques.Title"}}</dt>
     <dd>{{characterPoints.techniques}}</dd>
   </div>
+  {{#if (or characterPoints.troubles.negative characterPoints.troubles.doubleSided)}}
   <div>
     <dt>{{localize "FISTS.CharacterPoints.Troubles"}}</dt>
-    <dd>{{#if characterPoints.troubles}}-{{/if}}{{characterPoints.troubles}}</dd>
+    {{#each characterPoints.troubles as |points kind|}}
+    {{#if points}}<dd>{{points}}{{> "systems/fists-of-the-four-isles/templates/character-sheet/trouble-mark.hbs" kind=kind}}</dd>{{/if}}
+    {{/each}}
   </div>
+  {{/if}}
 </dl>

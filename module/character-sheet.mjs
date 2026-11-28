@@ -7,9 +7,21 @@ const { ActorSheetV2 } = foundry.applications.sheets;
 const TEMPLATES = "systems/fists-of-the-four-isles/templates/character-sheet";
 
 /**
- * The model that supplies the initial data of a new collection entry, keyed by the `data-kind` of an add button.
+ * What an add button adds, keyed by its `data-kind`: the model that supplies the initial data of the new collection entry, and the data that sets the entry apart from the model's defaults.
  */
-const ENTRY_MODELS = { trait: TraitModel, style: StyleModel, technique: TechniqueModel, maneuver: ManeuverModel };
+const ENTRY_KINDS = {
+  trait: { model: TraitModel },
+  style: { model: StyleModel },
+  drive: { model: TraitModel, data: { desire: true } },
+  trouble: { model: TraitModel, data: { trouble: "negative" } },
+  technique: { model: TechniqueModel },
+  maneuver: { model: ManeuverModel }
+};
+
+/**
+ * The traits that share one row in play mode, as the keys of their names in FISTS.StartingTraits.
+ */
+const ROW_TRAITS = ["Physique", "Speed", "Will"];
 
 /**
  * Describe one entry of a collection for the templates.
@@ -28,7 +40,7 @@ function prepareEntry(collection, id, source, fields) {
 /**
  * Describe a collection of techniques or maneuvers for the entry-list template.
  * @param {string} title  The localization key of the list's heading
- * @param {string} kind  The key in ENTRY_MODELS of the model for new entries
+ * @param {string} kind  The key in ENTRY_KINDS of what the list's add button adds
  * @param {string} collection  The path of the collection within the Actor
  * @param {Record<string, object>} entries  The source data of the collection
  * @param {Record<string, foundry.data.fields.DataField>} fields  The fields of the entries' model
@@ -39,13 +51,13 @@ function prepareList(title, kind, collection, entries, fields) {
 }
 
 /**
- * Order two traits alphabetically by name. A trait with a blank name comes first, which puts a newly added trait beside the buttons that add one.
- * @param {{source: {name: string}}} a
- * @param {{source: {name: string}}} b
+ * Order two traits of one section: troubles after the other traits, which puts the drives above the troubles, and alphabetically by name within each. A trait with a blank name comes first of all, which puts a newly added trait beside the buttons that add one.
+ * @param {{source: {name: string, trouble: string}}} a
+ * @param {{source: {name: string, trouble: string}}} b
  * @returns {number}
  */
 function compareTraits(a, b) {
-  return (!b.source.name - !a.source.name) || a.source.name.localeCompare(b.source.name, game.i18n.lang);
+  return (!b.source.name - !a.source.name) || (!b.source.trouble - !a.source.trouble) || a.source.name.localeCompare(b.source.name, game.i18n.lang);
 }
 
 /**
@@ -68,9 +80,9 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   /** @override */
   static PARTS = {
-    playHeader: { template: `${TEMPLATES}/play/header.hbs`, templates: [`${TEMPLATES}/character-points.hbs`] },
-    playBody: { template: `${TEMPLATES}/play/body.hbs`, templates: [`${TEMPLATES}/play/entry-list.hbs`], scrollable: [""] },
-    editHeader: { template: `${TEMPLATES}/edit/header.hbs`, templates: [`${TEMPLATES}/character-points.hbs`] },
+    playHeader: { template: `${TEMPLATES}/play/header.hbs`, templates: [`${TEMPLATES}/character-points.hbs`, `${TEMPLATES}/trouble-mark.hbs`] },
+    playBody: { template: `${TEMPLATES}/play/body.hbs`, templates: [`${TEMPLATES}/play/trait-heading.hbs`, `${TEMPLATES}/play/entry-list.hbs`, `${TEMPLATES}/trouble-mark.hbs`], scrollable: [""] },
+    editHeader: { template: `${TEMPLATES}/edit/header.hbs`, templates: [`${TEMPLATES}/character-points.hbs`, `${TEMPLATES}/trouble-mark.hbs`] },
     editBody: { template: `${TEMPLATES}/edit/body.hbs`, templates: [`${TEMPLATES}/edit/entry-list.hbs`], scrollable: [""] }
   };
 
@@ -135,7 +147,7 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
     context.systemFields = systemFields;
     context.characterPoints = this.actor.system.characterPoints;
-    context.traits = Object.entries(system.traits).map(([id, source]) => {
+    const traits = Object.entries(system.traits).map(([id, source]) => {
       const fields = traitTypes[source.type].fields;
       const trait = prepareEntry("system.traits", id, source, fields);
       trait.isStyle = source.type === "style";
@@ -143,9 +155,34 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       if ( trait.isStyle ) trait.lists.push(prepareList("FISTS.Maneuvers.Title", "maneuver", `${trait.path}.maneuvers`, source.maneuvers, fields.maneuvers.element.fields));
       return trait;
     }).sort(compareTraits);
+    context.traitSections = this.#prepareTraitSections(traits);
     context.techniques = prepareList("FISTS.Techniques.Title", "technique", "system.techniques", system.techniques, systemFields.techniques.element.fields);
     context.notesHTML = await foundry.applications.ux.TextEditor.implementation.enrichHTML(system.notes, { secrets: this.actor.isOwner, relativeTo: this.actor });
     return context;
+  }
+
+  /* -------------------------------------------- */
+
+  /**
+   * Divide the traits between the sections of the sheet. The drives and the troubles have the first section, and every other trait the second.
+   * In play mode, the traits named by ROW_TRAITS that have nothing to show but a name and a rating leave the list of the second section for its row, and that list runs from the highest rating to the lowest.
+   * @param {object[]} traits  The traits as prepared for the templates, in the order compareTraits gives them
+   * @returns {{title: string, add: {kind: string, label: string}[], row: object[], traits: object[]}[]}
+   */
+  #prepareTraitSections(traits) {
+    const drivesAndTroubles = { title: "FISTS.DrivesAndTroubles.Title", add: [{ kind: "drive", label: "FISTS.Traits.AddDrive" }, { kind: "trouble", label: "FISTS.Traits.AddTrouble" }], row: [], traits: [] };
+    const others = { title: "FISTS.Traits.Title", add: [{ kind: "trait", label: "FISTS.Traits.AddTrait" }, { kind: "style", label: "FISTS.Traits.AddStyle" }], row: [], traits: [] };
+    const rowNames = new Set(ROW_TRAITS.map(key => game.i18n.localize(`FISTS.StartingTraits.${key}`)));
+    for ( const trait of traits ) {
+      const source = trait.source;
+      const hasDetails = source.description || trait.lists.some(list => list.entries.length);
+      if ( source.desire || source.trouble ) drivesAndTroubles.traits.push(trait);
+      else if ( (this.#mode === "play") && rowNames.has(source.name) && !hasDetails ) others.row.push(trait);
+      else others.traits.push(trait);
+    }
+    // The sort is stable, so traits of one rating keep their alphabetical order. Edit mode keeps the alphabetical order throughout, so that changing a rating leaves the trait where it is.
+    if ( this.#mode === "play" ) others.traits.sort((a, b) => b.source.rating - a.source.rating);
+    return [drivesAndTroubles, others];
   }
 
   /* -------------------------------------------- */
@@ -164,7 +201,7 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   /** @inheritDoc */
   _syncPartState(partId, newElement, priorElement, state) {
     super._syncPartState(partId, newElement, priorElement, state);
-    // Renaming a trait moves it to its alphabetical place, while the part keeps the scroll position it had. Scroll the focused field back into view.
+    // Renaming a trait moves it to its alphabetical place, and marking it as a drive or a trouble moves it to another section, while the part keeps the scroll position it had. Scroll the focused field back into view.
     newElement.querySelector(":focus")?.scrollIntoView({ block: "nearest" });
   }
 
@@ -207,7 +244,8 @@ export class CharacterSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static async #onAddEntry(event, target) {
     const { collection, kind } = target.dataset;
     const id = foundry.utils.randomID();
-    const entry = new ENTRY_MODELS[kind]().toObject();
+    const { model, data } = ENTRY_KINDS[kind];
+    const entry = new model(data).toObject();
     this.#focusOnRender = `${collection}.${id}.name`;
     await this.actor.update({ [collection]: { [id]: entry } });
   }
